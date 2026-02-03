@@ -1,0 +1,61 @@
+# Syslog Configuration for RADIUS Log Aggregation
+# Author: Ernedin Zajko <ezajko@root.ba>
+# License: GPL-2.0-or-later
+
+# FreeRADIUS syslog configuration
+log {
+    destination = ${LOG_DESTINATION:-syslog}
+    
+    # Syslog facility
+    syslog_facility = ${SYSLOG_FACILITY:-local6}
+    
+    # Log levels
+    auth = ${LOG_AUTH:-yes}
+    auth_badpass = ${LOG_AUTH_BADPASS:-yes}
+    auth_goodpass = ${LOG_AUTH_GOODPASS:-yes}
+    
+    # Detailed logging
+    msg_denied = "You are already logged in - access denied"
+    
+    # Strip passwords from logs (GDPR compliance)
+    stripped_names = ${LOG_STRIP_PASSWORDS:-yes}
+}
+
+# Linelog module for structured logging
+linelog {
+    # Authentication logs
+    auth_log {
+        filename = ${RADIUS_LOG_DIR:-/var/log/radius}/auth.log
+        
+        format = "timestamp=%t,username=%{User-Name},realm=%{Realm},nas_ip=%{NAS-IP-Address},calling_station=%{Calling-Station-Id},eap_type=%{EAP-Type},result=%{Module-Failure-Message}"
+        
+        permissions = 0600
+        
+        # Syslog forwarding
+        ${SYSLOG_FORWARD_AUTH}
+    }
+    
+    # Accounting logs
+    acct_log {
+        filename = ${RADIUS_LOG_DIR:-/var/log/radius}/acct.log
+        
+        format = "timestamp=%t,username=%{User-Name},session_id=%{Acct-Session-Id},session_time=%{Acct-Session-Time},input_octets=%{Acct-Input-Octets},output_octets=%{Acct-Output-Octets},nas_ip=%{NAS-IP-Address}"
+        
+        permissions = 0600
+        
+        # Syslog forwarding
+        ${SYSLOG_FORWARD_ACCT}
+    }
+    
+    # Security events
+    security_log {
+        filename = ${RADIUS_LOG_DIR:-/var/log/radius}/security.log
+        
+        format = "timestamp=%t,event=failed_auth,username=%{User-Name},realm=%{Realm},nas_ip=%{NAS-IP-Address},reason=%{Module-Failure-Message}"
+        
+        permissions = 0600
+    }
+}
+
+# Remote syslog configuration (rsyslog format)
+${REMOTE_SYSLOG_CONFIG}

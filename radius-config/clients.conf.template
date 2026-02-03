@@ -1,0 +1,16 @@
+# FreeRADIUS Clients Configuration Template
+# Author: Ernedin Zajko <ezajko@root.ba>
+# Processed by bootstrap script with environment variables
+
+# Test UI Network (for demo/dev)
+client test_ui_network {
+    ipaddr = ${TEST_NETWORK_CIDR}
+    secret = ${RADIUS_SECRET}
+    shortname = test-ui
+}
+
+# Production clients (optional)
+${PRODUCTION_CLIENTS}
+
+# RadSec clients (TLS-based)
+${RADSEC_CLIENTS}

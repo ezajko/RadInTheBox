@@ -1,0 +1,142 @@
+# eduroam Compliance Configuration
+# Author: Ernedin Zajko <ezajko@root.ba>
+# License: GPL-2.0-or-later
+# Based on: eduroam Technical Documentation (GEANT)
+
+# Operator Name (RFC 5580) - eduroam compliance requirement
+policy {
+    # Add Operator-Name attribute for eduroam compliance
+    operator_name {
+        if (!&Operator-Name) {
+            update request {
+                Operator-Name := "1${EDUROAM_REALM}"
+            }
+        }
+    }
+    
+    # Chargeable-User-Identity (CUI) for user privacy
+    cui {
+        if (!&Chargeable-User-Identity) {
+            update request {
+                # Generate pseudonymous identifier
+                Chargeable-User-Identity := "%{sha256:%{User-Name}%{NAS-IP-Address}}"
+            }
+        }
+    }
+    
+    # Calling-Station-Id normalization (MAC address)
+    calling_station_id_normalize {
+        if (&Calling-Station-Id) {
+            # Normalize MAC address format (xx:xx:xx:xx:xx:xx)
+            update request {
+                Calling-Station-Id := "%{tolower:%{Calling-Station-Id}}"
+            }
+        }
+    }
+}
+
+# eduroam attribute filtering
+# Prevents leakage of sensitive institutional information
+
+attr_filter.authorize {
+    # Filter attributes sent to upstream FLRS
+    key = "%{Realm}"
+    
+    # Allowed attributes for eduroam
+    DEFAULT {
+        User-Name =* ANY,
+        EAP-Message =* ANY,
+        Message-Authenticator =* ANY,
+        Operator-Name =* ANY,
+        Chargeable-User-Identity =* ANY,
+        Calling-Station-Id =* ANY,
+        Called-Station-Id =* ANY,
+        NAS-IP-Address =* ANY,
+        NAS-IPv6-Address =* ANY,
+        NAS-Identifier =* ANY,
+        NAS-Port-Type =* ANY,
+        State =* ANY,
+        Proxy-State =* ANY
+    }
+}
+
+attr_filter.accounting {
+    # Filter accounting attributes
+    DEFAULT {
+        Acct-Status-Type =* ANY,
+        Acct-Session-Id =* ANY,
+        Acct-Session-Time =* ANY,
+        Acct-Input-Octets =* ANY,
+        Acct-Output-Octets =* ANY,
+        Acct-Input-Packets =* ANY,
+        Acct-Output-Packets =* ANY,
+        Acct-Terminate-Cause =* ANY,
+        Calling-Station-Id =* ANY,
+        Called-Station-Id =* ANY,
+        NAS-IP-Address =* ANY,
+        NAS-Identifier =* ANY,
+        Operator-Name =* ANY,
+        Chargeable-User-Identity =* ANY
+    }
+}
+
+# Access policy for local vs. visiting users
+policy {
+    eduroam_access_policy {
+        # Local users (institutional realm)
+        if (&Realm == "${EDUROAM_REALM}") {
+            # Authenticate locally
+            # Apply institutional access policies here
+            noop
+        }
+        else {
+            # Visiting users (other realms)
+            # Proxy to FLRS
+            # Log for accounting purposes
+            update control {
+                Proxy-To-Realm := "eduroam"
+            }
+        }
+    }
+}
+
+# VLAN assignment based on user type
+policy {
+    eduroam_vlan_assignment {
+        # Local authenticated users
+        if (&Realm == "${EDUROAM_REALM}") {
+            update reply {
+                Tunnel-Type := VLAN
+                Tunnel-Medium-Type := IEEE-802
+                Tunnel-Private-Group-Id := "${EDUROAM_LOCAL_VLAN:-10}"
+            }
+        }
+        # Visiting eduroam users
+        elsif (&Operator-Name =~ /^1(.+)$/) {
+            update reply {
+                Tunnel-Type := VLAN
+                Tunnel-Medium-Type := IEEE-802
+                Tunnel-Private-Group-Id := "${EDUROAM_VISITOR_VLAN:-20}"
+            }
+        }
+    }
+}
+
+# Security and privacy policies
+policy {
+    # Reject weak authentication methods
+    reject_weak_auth {
+        if (&EAP-Type && (&EAP-Type != PEAP) && (&EAP-Type != TTLS) && (&EAP-Type != TLS)) {
+            reject
+        }
+    }
+    
+    # Privacy: Hash User-Name in logs for GDPR compliance
+    privacy_log {
+        if ("${EDUROAM_PRIVACY_MODE}" == "true") {
+            update request {
+                Module-Failure-Message += "User: %{sha256:%{User-Name}}"
+            }
+        }
+    }
+}

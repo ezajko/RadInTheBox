@@ -1,0 +1,65 @@
+# ConfigMap for RADIUS Configuration
+# Author: Ernedin Zajko <ezajko@root.ba>
+# License: GPL-2.0-or-later
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: radius-config
+  namespace: radius
+data:
+  # RADIUS mode configuration
+  RADIUS_MODE: "eduroam"
+  RADIUS_NAME: "radius-k8s"
+  LOG_DESTINATION: "syslog"
+  LOG_AUTH: "yes"
+  DEFAULT_EAP_TYPE: "peap"
+  
+  # Syslog configuration
+  SYSLOG_SERVER: "syslog-aggregator.radius.svc.cluster.local"
+  SYSLOG_PORT: "514"
+  SYSLOG_FACILITY: "local6"
+  
+  # eduroam configuration (non-sensitive)
+  EDUROAM_FLRS_HOST: "flr1.eduroam.org"
+  EDUROAM_FLRS_PORT: "2083"
+  EDUROAM_LOCAL_VLAN: "10"
+  EDUROAM_VISITOR_VLAN: "20"
+  EDUROAM_PRIVACY_MODE: "true"
+  
+  # LDAP configuration (non-sensitive)
+  LDAP_SERVER: "ldap.example.edu"
+  LDAP_PORT: "389"
+  LDAP_START_TLS: "yes"
+  LDAP_POOL_START: "5"
+  LDAP_POOL_MIN: "5"
+  LDAP_POOL_MAX: "32"
+  
+  # Tester UI configuration
+  TESTER_MODE: "production"
+  APP_TITLE: "RADIUS Authentication Service"
+  SHOW_LOGS: "false"
+  SHOW_CONNECTION_TAB: "false"
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: radius-secrets
+  namespace: radius
+type: Opaque
+stringData:
+  # RADIUS shared secrets
+  RADIUS_SECRET: "change-me-in-production"
+  EDUROAM_SHARED_SECRET: "change-me-eduroam-secret"
+  
+  # eduroam institutional details
+  EDUROAM_REALM: "example.edu"
+  EDUROAM_INSTITUTION: "Example University"
+  
+  # LDAP credentials
+  LDAP_BIND_DN: "cn=radiusbind,ou=services,dc=example,dc=edu"
+  LDAP_BIND_PASSWORD: "change-me-ldap-password"
+  LDAP_BASE_DN: "dc=example,dc=edu"
+  LDAP_USER_BASE_DN: "ou=people,dc=example,dc=edu"
+  LDAP_FILTER: "(uid=%{%{Stripped-User-Name}:-%{User-Name}})"

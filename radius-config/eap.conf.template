@@ -1,0 +1,46 @@
+# EAP Configuration Template
+# Author: Ernedin Zajko <ezajko@root.ba>
+
+eap {
+    default_eap_type = ${DEFAULT_EAP_TYPE}
+    timer_expire = 60
+    ignore_unknown_eap_types = no
+    cisco_accounting_username_bug = no
+    max_sessions = 4096
+    
+    # PEAP configuration
+    peap {
+        default_eap_type = mschapv2
+        copy_request_to_tunnel = no
+        use_tunneled_reply = yes
+        virtual_server = "inner-tunnel"
+    }
+    
+    # TTLS configuration  
+    ttls {
+        default_eap_type = md5
+        copy_request_to_tunnel = no
+        use_tunneled_reply = yes
+        virtual_server = "inner-tunnel"
+    }
+    
+    # TLS configuration
+    tls-config tls-common {
+        private_key_password = whatever
+        private_key_file = /etc/raddb/certs/server.key
+        certificate_file = /etc/raddb/certs/server.pem
+        ca_file = /etc/raddb/certs/ca.pem
+        dh_file = /etc/raddb/certs/dh
+        ca_path = /etc/raddb/certs
+        cipher_list = "DEFAULT"
+        cipher_server_preference = no
+        ecdh_curve = "prime256v1"
+        tls_min_version = "1.2"
+        tls_max_version = "1.3"
+    }
+    
+    # TLS method
+    tls {
+        tls = tls-common
+    }
+}

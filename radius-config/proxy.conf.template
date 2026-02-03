@@ -1,0 +1,73 @@
+# FreeRADIUS Proxy Configuration Template for eduroam IDP
+# Author: Ernedin Zajko <ezajko@root.ba>
+# License: GPL-2.0-or-later
+
+# Local home server (for institutional realm)
+home_server localhost {
+    type = auth+acct
+    ipaddr = 127.0.0.1
+    port = 1812
+    secret = ${EDUROAM_SHARED_SECRET}
+    response_window = 20
+    zombie_period = 40
+    revive_interval = 120
+    status_check = status-server
+    check_interval = 30
+    num_answers_to_alive = 3
+}
+
+# eduroam Federation Level RADIUS Server (FLRS)
+home_server eduroam_flrs {
+    type = auth+acct
+    ipaddr = ${EDUROAM_FLRS_HOST}
+    port = ${EDUROAM_FLRS_PORT}
+    proto = tcp
+    secret = ${EDUROAM_SHARED_SECRET}
+    response_window = 30
+    zombie_period = 40
+    revive_interval = 120
+    status_check = status-server
+    check_interval = 30
+    num_answers_to_alive = 3
+    
+    # RadSec/TLS configuration
+    ${EDUROAM_RADSEC_TLS}
+}
+
+# Home server pool for local realm
+home_server_pool local_pool {
+    type = fail-over
+    home_server = localhost
+}
+
+# Home server pool for eduroam federation
+home_server_pool eduroam_pool {
+    type = fail-over
+    home_server = eduroam_flrs
+}
+
+# Realm configuration
+realm LOCAL {
+    type = radius
+    authhost = LOCAL
+    accthost = LOCAL
+}
+
+# Local institutional realm - authenticate locally
+realm ${EDUROAM_REALM} {
+    pool = local_pool
+    nostrip
+}
+
+# Default realm - proxy to eduroam FLRS
+realm DEFAULT {
+    pool = eduroam_pool
+    nostrip
+}
+
+# Null realm (for backwards compatibility)
+realm NULL {
+    type = radius
+    authhost = LOCAL
+    accthost = LOCAL
+}

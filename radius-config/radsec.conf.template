@@ -1,0 +1,29 @@
+# RadSec (RADIUS over TLS) Configuration
+# Author: Ernedin Zajko <ezajko@root.ba>
+# Enabled only if ENABLE_RADSEC=true
+
+listen {
+    type = auth
+    ipaddr = *
+    port = ${RADSEC_PORT}
+    proto = tcp
+    
+    tls {
+        private_key_password = whatever
+        private_key_file = /etc/raddb/certs/server.key
+        certificate_file = /etc/raddb/certs/server.pem
+        ca_file = /etc/raddb/certs/ca.pem
+        dh_file = /etc/raddb/certs/dh
+        fragment_size = 8192
+        cipher_list = "HIGH"
+        cipher_server_preference = yes
+        tls_min_version = "1.2"
+        
+        # Client certificate verification
+        ${RADSEC_VERIFY_CLIENT}
+    }
+}
+
+clients radsec {
+${RADSEC_CLIENTS}
+}

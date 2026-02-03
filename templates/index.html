@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RADIUS Lab & Tester</title>
+
+    <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet"
+        onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';">
+    <link href="{{ url_for('static', filename='css/bootstrap-icons.css') }}" rel="stylesheet"
+        onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css';">
+
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+            --glass-bg: rgba(255, 255, 255, 0.98);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--primary-gradient);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .main-card {
+            border-radius: 16px;
+            border: none;
+            background: var(--glass-bg);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .log-container {
+            background: #212529;
+            color: #f8f9fa;
+            padding: 1rem;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        .nav-tabs .nav-link {
+            color: #495057;
+            cursor: pointer;
+        }
+
+        .nav-tabs .nav-link.active {
+            font-weight: 600;
+            color: #0d6efd;
+        }
+
+        .status-dot {
+            height: 10px;
+            width: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 col-md-10">
+
+                <!-- Header -->
+                <div class="text-center text-white mb-4">
+                    <i class="bi bi-diagram-3-fill display-4"></i>
+                    <h1 class="fw-bold mt-2">RADIUS Lab</h1>
+                    <p class="opacity-75">Integrated Testing & Service Management</p>
+                </div>
+
+                <div class="main-card card">
+                    <!-- Navigation -->
+                    <div class="card-header bg-light border-bottom-0 pt-3 px-4">
+                        <ul class="nav nav-tabs card-header-tabs" id="mainTab" role="tablist">
+                            <li class="nav-item">
+                                <a class="nav-link active" id="test-tab" data-bs-toggle="tab" data-bs-target="#testPane"
+                                    role="tab"><i class="bi bi-shield-check me-2"></i>EAP Tester</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" id="config-tab" data-bs-toggle="tab" data-bs-target="#configPane"
+                                    role="tab"><i class="bi bi-gear me-2"></i>Connection</a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <div class="tab-content" id="mainTabContent">
+
+                            <!-- TEST PANE -->
+                            <div class="tab-pane fade show active" id="testPane" role="tabpanel">
+
+                                <!-- Result Alert -->
+                                {% if result %}
+                                <div class="alert alert-{{ result.status }} d-flex align-items-center mb-4 shadow-sm"
+                                    role="alert">
+                                    <i
+                                        class="bi {{ 'bi-check-circle-fill' if result.success else 'bi-x-circle-fill' }} fs-4 me-3"></i>
+                                    <div>
+                                        <strong>{{ 'Authentication Successful' if result.success else 'Authentication
+                                            Failed' }}</strong>
+                                        <div class="small">{{ result.message }}</div>
+                                    </div>
+                                </div>
+                                {% endif %}
+
+                                <form method="POST" enctype="multipart/form-data" id="testForm">
+                                    <input type="hidden" name="action" value="test">
+
+                                    <!-- Demo User Selector (demo mode only) -->
+                                    {% if config.mode == 'demo' %}
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold small text-muted">
+                                            <i class="bi bi-lightning-charge text-warning me-1"></i>Quick Test (Demo)
+                                        </label>
+                                        <select class="form-select" id="demoUserSelect" onchange="loadDemoUser()">
+                                            <option value="">-- Select test user --</option>
+                                            <!-- Populated via JavaScript from /api/demo-users -->
+                                        </select>
+                                    </div>
+                                    {% endif %}
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold small text-muted">EAP Method</label>
+                                        <select class="form-select" name="eap_type" id="eapTypeSelect"
+                                            onchange="toggleAuthFields()">
+                                            <option value="PEAP" selected>PEAP (MSCHAPv2)</option>
+                                            <option value="TTLS">TTLS (PAP/MSCHAPv2)</option>
+                                            <option value="TLS">EAP-TLS (Certificates)</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Credentials Auth (PEAP/TTLS) -->
+                                    <div id="credFields">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label small text-muted">Username / Identity</label>
+                                                <input type="text" class="form-control" name="username"
+                                                    placeholder="user@example.com">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small text-muted">Password</label>
+                                                <input type="password" class="form-control" name="password"
+                                                    placeholder="••••••••">
+                                            </div>
+                                        </div>
+
+                                        <div class="mt-3 collapse" id="advancedCreds">
+                                            <div class="mb-2">
+                                                <label class="form-label small text-muted">Anonymous Identity
+                                                    (Outer)</label>
+                                                <input type="text" class="form-control form-control-sm"
+                                                    name="anonymous_identity" value="anonymous">
+                                            </div>
+                                            <div class="mb-2">
+                                                <label class="form-label small text-muted">Phase 2 (Inner
+                                                    Method)</label>
+                                                <input type="text" class="form-control form-control-sm" name="phase2"
+                                                    placeholder="autheap=MSCHAPV2">
+                                            </div>
+                                        </div>
+                                        <a href="#advancedCreds" data-bs-toggle="collapse"
+                                            class="text-decoration-none small mt-2 d-inline-block"><i
+                                                class="bi bi-chevron-down"></i> Advanced Options</a>
+                                    </div>
+
+                                    <!-- Certificate Auth (TLS) -->
+                                    <div id="certFields" class="d-none">
+                                        <div class="mb-3">
+                                            <label class="form-label small text-muted">Identity (User Name)</label>
+                                            <input type="text" class="form-control" name="username" id="tls_username"
+                                                placeholder="user@example.com">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small text-muted">Client Certificate (PEM)</label>
+                                            <input type="file" class="form-control" name="client_cert">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small text-muted">Private Key (PEM)</label>
+                                            <input type="file" class="form-control" name="private_key">
+                                        </div>
+                                        <div class="row g-3 mb-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label small text-muted">Private Key Password
+                                                    (Optional)</label>
+                                                <input type="password" class="form-control" name="private_key_passwd">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small text-muted">CA Certificate
+                                                    (Optional)</label>
+                                                <input type="file" class="form-control" name="ca_cert">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <hr class="my-4">
+
+                                    <button type="submit" class="btn btn-primary w-100 py-2 fw-bold" id="submitBtn">
+                                        <span class="normal-text"><i class="bi bi-play-circle me-2"></i>Run Test</span>
+                                        <span class="loading-text d-none"><span
+                                                class="spinner-border spinner-border-sm me-2"></span>Testing...</span>
+                                    </button>
+                                </form>
+
+                                <!-- Logs -->
+                                {% if result and result.logs %}
+                                <div class="mt-4">
+                                    <label class="form-label fw-bold small text-muted mb-2">Transaction Logs</label>
+                                    <div class="log-container">{{ result.logs }}</div>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- CONFIG PANE -->
+                            <div class="tab-pane fade" id="configPane" role="tabpanel">
+                                <h5 class="fw-bold mb-3">Target Server Configuration</h5>
+                                <p class="text-muted small">These settings override the defaults for the current
+                                    session.</p>
+
+                                <div class="mb-3">
+                                    <label class="form-label small text-muted">RADIUS Server IP/Hostname</label>
+                                    <input type="text" class="form-control" form="testForm" name="radius_server"
+                                        value="{{ defaults.server }}">
+                                </div>
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label small text-muted">Port</label>
+                                        <input type="text" class="form-control" form="testForm" name="radius_port"
+                                            value="{{ defaults.port }}">
+                                    </div>
+                                    <div class="col-md-8">
+                                        <label class="form-label small text-muted">Shared Secret</label>
+                                        <div class="input-group">
+                                            <input type="password" class="form-control" form="testForm"
+                                                name="radius_secret" value="{{ defaults.secret }}" id="sharedSecret">
+                                            <button class="btn btn-outline-secondary" type="button"
+                                                onclick="toggleSecret()"><i class="bi bi-eye"></i></button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center mt-4 text-white-50 small">
+                    &copy; 2026 Ernedin Zajko | Powered by Flask & eapol_test
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"
+        onerror="this.src='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js'"></script>
+    <script>
+        // Load demo users on page load (if in demo mode)
+        document.addEventListener('DOMContentLoaded', function () {
+            const demoSelect = document.getElementById('demoUserSelect');
+            if (demoSelect) {
+                loadDemoUsers();
+            }
+        });
+
+        function loadDemoUsers() {
+            fetch('/api/demo-users')
+                .then(r => r.json())
+                .then(data => {
+                    const select = document.getElementById('demoUserSelect');
+                    if (!select || !data.test_users) return;
+
+                    data.test_users.forEach(user => {
+                        const option = document.createElement('option');
+                        option.value = user.id;
+                        option.textContent = user.label;
+                        option.dataset.user = JSON.stringify(user);
+                        select.appendChild(option);
+                    });
+                })
+                .catch(err => console.error('Failed to load demo users:', err));
+        }
+
+        function loadDemoUser() {
+            const select = document.getElementById('demoUserSelect');
+            const option = select.selectedOptions[0];
+            if (!option || !option.dataset.user) {
+                // Clear form if no user selected
+                return;
+            }
+
+            const user = JSON.parse(option.dataset.user);
+
+            // Set EAP method
+            document.getElementById('eapTypeSelect').value = user.eap_type;
+            toggleAuthFields(); // Trigger UI update
+
+            // Fill credentials based on type
+            if (user.eap_type === 'TLS') {
+                const usernameInput = document.querySelector('#certFields input[name="username"]');
+                if (usernameInput) {
+                    usernameInput.value = user.identity || '';
+                }
+                // Note: File inputs can't be auto-filled for security reasons
+                // Certificates are pre-configured on the server side
+            } else {
+                const username = document.querySelector('#credFields input[name="username"]');
+                const password = document.querySelector('#credFields input[name="password"]');
+                const phase2 = document.querySelector('input[name="phase2"]');
+                const anonId = document.querySelector('input[name="anonymous_identity"]');
+
+                if (username) username.value = user.username || '';
+                if (password) password.value = user.password || '';
+                if (phase2) phase2.value = user.phase2 || '';
+                if (anonId) anonId.value = user.anonymous_identity || '';
+            }
+        }
+
+        function toggleAuthFields() {
+            const type = document.getElementById('eapTypeSelect').value;
+            const credFields = document.getElementById('credFields');
+            const certFields = document.getElementById('certFields');
+            const phase2Input = document.querySelector('input[name="phase2"]');
+
+            if (type === 'TLS') {
+                credFields.classList.add('d-none');
+                certFields.classList.remove('d-none');
+            } else {
+                certFields.classList.add('d-none');
+                credFields.classList.remove('d-none');
+
+                // Smart defaults for Phase 2
+                if (type === 'PEAP') {
+                    phase2Input.value = 'autheap=MSCHAPV2';
+                } else if (type === 'TTLS') {
+                    phase2Input.value = 'auth=PAP';
+                }
+            }
+        }
+        function toggleSecret() {
+            const input = document.getElementById('sharedSecret');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        document.getElementById('testForm').addEventListener('submit', function () {
+            const btn = document.getElementById('submitBtn');
+            btn.querySelector('.normal-text').classList.add('d-none');
+            btn.querySelector('.loading-text').classList.remove('d-none');
+            btn.disabled = true;
+        });
+    </script>
+</body>
+
+</html>

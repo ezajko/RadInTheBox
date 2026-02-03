@@ -1,0 +1,8 @@
+# FreeRADIUS Users Configuration Template
+# Author: Ernedin Zajko <ezajko@root.ba>
+
+# Demo users (for testing)
+${DEMO_USERS}
+
+# Production users (if needed)
+${PRODUCTION_USERS}

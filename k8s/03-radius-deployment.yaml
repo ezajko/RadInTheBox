@@ -1,0 +1,86 @@
+# RADIUS Server Deployment
+# Author: Ernedin Zajko <ezajko@root.ba>
+# License: GPL-2.0-or-later
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: radius-stack
+  namespace: radius
+  labels:
+    app: radius-stack
+    component: radius-server
+spec:
+  replicas: 2  # High availability
+  selector:
+    matchLabels:
+      app: radius-stack
+  template:
+    metadata:
+      labels:
+        app: radius-stack
+        component: radius-server
+    spec:
+      containers:
+      - name: radius-server
+        image: localhost/radius-stack:latest
+        imagePullPolicy: Always
+        
+        ports:
+        - name: radius-auth
+          containerPort: 1812
+          protocol: UDP
+        - name: radius-acct
+          containerPort: 1813
+          protocol: UDP
+        - name: radsec
+          containerPort: 2083
+          protocol: TCP
+        
+        envFrom:
+        - configMapRef:
+            name: radius-config
+        - secretRef:
+            name: radius-secrets
+        
+        volumeMounts:
+        - name: radius-data
+          mountPath: /etc/raddb
+        - name: radius-certs
+          mountPath: /etc/raddb/certs
+        - name: radius-logs
+          mountPath: /var/log/radius
+        
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        
+        livenessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - "pidof radiusd"
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        
+        readinessProbe:
+          tcpSocket:
+            port: 2083
+          initialDelaySeconds: 20
+          periodSeconds: 5
+      
+      volumes:
+      - name: radius-data
+        persistentVolumeClaim:
+          claimName: radius-data
+      - name: radius-certs
+        persistentVolumeClaim:
+          claimName: radius-certs
+      - name: radius-logs
+        persistentVolumeClaim:
+          claimName: radius-logs

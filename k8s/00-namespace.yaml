@@ -1,0 +1,11 @@
+# Kubernetes Namespace for RADIUS Infrastructure
+# Author: Ernedin Zajko <ezajko@root.ba>
+# License: GPL-2.0-or-later
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: radius
+  labels:
+    name: radius
+    app: radius-infrastructure

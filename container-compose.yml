@@ -1,0 +1,44 @@
+version: "3"
+
+services:
+  # --- INFRASTRUCTURE ---
+  radius-stack:
+    build:
+      context: .
+      dockerfile: Containerfile.radius
+    image: radius-stack:latest
+    container_name: radius-stack
+    ports:
+      - "1812:1812/udp"
+      - "1813:1813/udp"
+      - "2083:2083"
+    volumes:
+      - radius_data:/etc/raddb
+      - radius_certs:/etc/raddb/certs
+    environment:
+      - RADIUS_MODE=demo  # or 'production'
+      - RADIUS_DEBUG=yes
+
+  # --- TEST CLIENT ---
+  test-ui:
+    build:
+      context: .
+      dockerfile: Containerfile.tester
+    image: radius-tester:latest
+    container_name: radius-tester
+    ports:
+      - "5000:5000"
+    volumes:
+      - radius_certs:/shared-certs:ro
+    environment:
+      - TESTER_MODE=demo  # or 'production'
+      - RADIUS_SERVER=radius-stack
+      - RADIUS_PORT=1812
+      - RADIUS_SECRET=testing123
+      - APP_TITLE=RADIUS Lab & Tester
+    depends_on:
+      - radius-stack
+
+volumes:
+  radius_data:
+  radius_certs:

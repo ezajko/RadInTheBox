@@ -1,0 +1,27 @@
+# eduroam Clients Configuration Template
+# Author: Ernedin Zajko <ezajko@root.ba>
+# License: GPL-2.0-or-later
+
+# Institutional eduroam clients configuration for ${EDUROAM_INSTITUTION}
+
+# Institutional access points and network equipment
+${EDUROAM_INSTITUTIONAL_CLIENTS}
+
+# Example institutional client configuration:
+# client institutional_aps {
+#     ipaddr = 192.168.1.0/24
+#     secret = ${EDUROAM_SHARED_SECRET}
+#     shortname = institutional-aps
+#     nas_type = other
+# }
+
+# eduroam SP (Service Provider) sites
+# These are other institutions that may send requests
+${EDUROAM_SP_CLIENTS}
+
+# Example SP configuration:
+# client eduroam_sp_site1 {
+#     ipaddr = 10.0.0.0/8
+#     secret = ${EDUROAM_SHARED_SECRET}
+#     shortname = eduroam-sp
+# }

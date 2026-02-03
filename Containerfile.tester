@@ -1,0 +1,67 @@
+FROM alpine:latest
+
+# Instalacija
+RUN apk add --no-cache \
+    python3 \
+    py3-pip \
+    build-base \
+    linux-headers \
+    openssl-dev \
+    libnl3-dev \
+    wget \
+    unzip
+
+# Kompajliranje eapol_test (wpa_supplicant 2.11)
+RUN wget https://w1.fi/releases/wpa_supplicant-2.11.tar.gz && \
+    tar xzf wpa_supplicant-2.11.tar.gz && \
+    cd wpa_supplicant-2.11/wpa_supplicant && \
+    cp defconfig .config && \
+    echo "CONFIG_EAPOL_TEST=y" >> .config && \
+    sed -i '/CONFIG_CTRL_IFACE_DBUS/d' .config && \
+    make -j$(nproc) eapol_test && \
+    cp eapol_test /usr/local/bin/ && \
+    cd ../.. && \
+    rm -rf wpa_supplicant-2.11*
+
+WORKDIR /app
+
+# Bootstrap Assets
+RUN mkdir -p static/css static/js static/fonts
+RUN wget https://github.com/twbs/bootstrap/releases/download/v5.3.0/bootstrap-5.3.0-dist.zip && \
+    unzip bootstrap-5.3.0-dist.zip && \
+    cp bootstrap-5.3.0-dist/css/bootstrap.min.css static/css/ && \
+    cp bootstrap-5.3.0-dist/js/bootstrap.bundle.min.js static/js/ && \
+    rm -rf bootstrap-5.3.0-dist*
+RUN wget https://github.com/twbs/icons/releases/download/v1.10.5/bootstrap-icons-1.10.5.zip && \
+    unzip bootstrap-icons-1.10.5.zip && \
+    cp bootstrap-icons-1.10.5/font/bootstrap-icons.css static/css/ && \
+    mkdir -p static/css/fonts && \
+    cp bootstrap-icons-1.10.5/font/fonts/*.woff2 static/css/fonts/ && \
+    cp bootstrap-icons-1.10.5/font/fonts/*.woff static/css/fonts/ && \
+    rm -rf bootstrap-icons-1.10.5*
+
+# Python
+RUN python3 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# CA Certificate for RADIUS server validation
+COPY ca.pem /etc/ssl/certs/radius-ca.pem
+
+# Copy application files
+COPY app.py config.py requirements.txt ./
+COPY demo-config.json ./
+COPY templates templates/
+
+# Create demo certs directory
+RUN mkdir -p /app/demo-certs
+
+# Copy and set up entrypoint
+COPY entrypoint.sh /app/
+RUN chmod +x /app/entrypoint.sh
+
+# Flask
+EXPOSE 5000
+ENTRYPOINT ["/app/entrypoint.sh"]
+CMD ["python", "app.py"]

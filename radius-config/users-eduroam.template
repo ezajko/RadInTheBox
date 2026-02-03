@@ -1,0 +1,17 @@
+# eduroam Users Configuration Template
+# Author: Ernedin Zajko <ezajko@root.ba>
+# License: GPL-2.0-or-later
+
+# Institutional users for ${EDUROAM_INSTITUTION}
+# Realm: ${EDUROAM_REALM}
+
+${EDUROAM_USERS}
+
+# Example user configuration:
+# 
+# user@${EDUROAM_REALM} Cleartext-Password := "password"
+#     Reply-Message := "Welcome to ${EDUROAM_INSTITUTION}"
+#
+# For production, use database backend or LDAP/Active Directory:
+# - sql module for MySQL/PostgreSQL
+# - ldap module for LDAP/AD integration

@@ -1,0 +1,56 @@
+FROM alpine:latest
+
+# Author: Ernedin Zajko <ezajko@root.ba>
+# FreeRADIUS container with automated configuration
+
+# Install packages
+# Core RADIUS packages
+RUN apk add --no-cache \
+    freeradius \
+    freeradius-eap \
+    freeradius-ldap \
+    freeradius-krb5 \
+    radsecproxy \
+    supervisor \
+    openssl \
+    bash \
+    gettext \
+    make \
+    # LDAP client tools for testing
+    openldap-clients \
+    # Kerberos client and libraries
+    krb5 \
+    krb5-libs \
+    # Syslog support
+    rsyslog \
+    # Additional utilities
+    curl \
+    ca-certificates
+
+# Prepare default configuration backup (for DEMO mode)
+RUN mkdir -p /opt/defaults/raddb && \
+    cp -r /etc/raddb/* /opt/defaults/raddb/ && \
+    mkdir -p /opt/defaults/radsecproxy
+
+# Copy configuration templates
+COPY radius-config/*.template /radius-templates/
+
+# Copy supervisor configuration
+COPY radius-supervisord.conf /etc/supervisord.conf
+
+# Copy old entrypoint (for compatibility)
+COPY radius-entrypoint.sh /usr/local/bin/entrypoint-old.sh
+
+# Copy new bootstrap script
+COPY radius-bootstrap.sh /usr/local/bin/bootstrap.sh
+RUN chmod +x /usr/local/bin/bootstrap.sh /usr/local/bin/entrypoint-old.sh
+
+# Volumes for configuration
+VOLUME ["/etc/raddb", "/etc/radsecproxy"]
+
+# Ports
+EXPOSE 1812/udp 1813/udp 2083/tcp
+
+# Use bootstrap script as entrypoint
+ENTRYPOINT ["/usr/local/bin/bootstrap.sh"]
+CMD ["/usr/bin/supervisord", "-c", "/etc/supervisord.conf"]

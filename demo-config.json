@@ -1,0 +1,40 @@
+{
+  "test_users": [
+    {
+      "id": "bob_peap",
+      "label": "bob (PEAP)",
+      "eap_type": "PEAP",
+      "username": "bob",
+      "password": "hello",
+      "phase2": "autheap=MSCHAPV2",
+      "anonymous_identity": "anonymous"
+    },
+    {
+      "id": "bob_ttls",
+      "label": "bob (TTLS)",
+      "eap_type": "TTLS",
+      "username": "bob",
+      "password": "hello",
+      "phase2": "auth=PAP",
+      "anonymous_identity": "anonymous"
+    },
+    {
+      "id": "steve_peap",
+      "label": "steve (PEAP)",
+      "eap_type": "PEAP",
+      "username": "steve",
+      "password": "hello",
+      "phase2": "autheap=MSCHAPV2",
+      "anonymous_identity": "anonymous"
+    },
+    {
+      "id": "alice_tls",
+      "label": "alice@demo.local (TLS)",
+      "eap_type": "TLS",
+      "identity": "alice@demo.local",
+      "client_cert": "/app/demo-certs/client.pem",
+      "private_key": "/app/demo-certs/client.key",
+      "ca_cert": "/app/demo-certs/ca.pem"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+# LDAP/Active Directory Integration Configuration
+# Author: Ernedin Zajko <ezajko@root.ba>
+# License: GPL-2.0-or-later
+
+# LDAP module configuration for FreeRADIUS
+# This enables authentication against LDAP/AD directory
+
+ldap {
+    # LDAP server configuration
+    server = "${LDAP_SERVER}"
+    port = ${LDAP_PORT:-389}
+    
+    # Identity for LDAP bind
+    identity = "${LDAP_BIND_DN}"
+    password = "${LDAP_BIND_PASSWORD}"
+    
+    # Base DN for user searches
+    base_dn = "${LDAP_BASE_DN}"
+    
+    # LDAP search filter
+    # For Active Directory: (sAMAccountName=%{%{Stripped-User-Name}:-%{User-Name}})
+    # For OpenLDAP: (uid=%{%{Stripped-User-Name}:-%{User-Name}})
+    filter = "${LDAP_FILTER:-(uid=%{%{Stripped-User-Name}:-%{User-Name}})}"
+    
+    # TLS configuration for LDAPS
+    start_tls = ${LDAP_START_TLS:-no}
+    
+    tls {
+        ca_file = ${LDAP_CA_FILE:-/etc/ssl/certs/ca-certificates.crt}
+        require_cert = ${LDAP_REQUIRE_CERT:-allow}
+    }
+    
+    # User object configuration
+    user {
+        base_dn = "${LDAP_USER_BASE_DN:-${LDAP_BASE_DN}}"
+        filter = "${LDAP_USER_FILTER:-${LDAP_FILTER}}"
+        
+        # LDAP to RADIUS attribute mapping
+        # Customize based on LDAP schema
+        scope = "sub"
+        access_attribute = "${LDAP_ACCESS_ATTRIBUTE}"
+    }
+    
+    # Group membership (optional)
+    group {
+        base_dn = "${LDAP_GROUP_BASE_DN:-${LDAP_BASE_DN}}"
+        filter = "${LDAP_GROUP_FILTER:-(objectClass=groupOfNames)}"
+        membership_attribute = "memberOf"
+        name_attribute = "cn"
+    }
+    
+    # Connection pool
+    pool {
+        start = ${LDAP_POOL_START:-5}
+        min = ${LDAP_POOL_MIN:-5}
+        max = ${LDAP_POOL_MAX:-32}
+        spare = ${LDAP_POOL_SPARE:-10}
+        uses = 0
+        lifetime = 0
+        idle_timeout = 60
+    }
+}
+
+# Active Directory specific configuration
+${LDAP_AD_CONFIG}
+
+# Kerberos integration (if enabled)
+${KERBEROS_CONFIG}

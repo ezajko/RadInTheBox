@@ -1,0 +1,70 @@
+# RADIUS Services
+# Author: Ernedin Zajko <ezajko@root.ba>
+# License: GPL-2.0-or-later
+
+# RADIUS Authentication/Accounting Service (UDP)
+apiVersion: v1
+kind: Service
+metadata:
+  name: radius-auth
+  namespace: radius
+  labels:
+    app: radius-stack
+spec:
+  type: LoadBalancer
+  sessionAffinity: ClientIP  # Sticky sessions for RADIUS
+  externalTrafficPolicy: Local  # Preserve source IP
+  ports:
+  - name: radius-auth
+    port: 1812
+    targetPort: 1812
+    protocol: UDP
+  - name: radius-acct
+    port: 1813
+    targetPort: 1813
+    protocol: UDP
+  selector:
+    app: radius-stack
+
+---
+# RadSec Service (TCP)
+apiVersion: v1
+kind: Service
+metadata:
+  name: radius-radsec
+  namespace: radius
+  labels:
+    app: radius-stack
+spec:
+  type: LoadBalancer
+  ports:
+  - name: radsec
+    port: 2083
+    targetPort: 2083
+    protocol: TCP
+  selector:
+    app: radius-stack
+
+---
+# Internal ClusterIP Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: radius-stack
+  namespace: radius
+  labels:
+    app: radius-stack
+spec:
+  type: ClusterIP
+  ports:
+  - name: radius-auth
+    port: 1812
+    protocol: UDP
+  - name: radius-acct
+    port: 1813
+    protocol: UDP
+  - name: radsec
+    port: 2083
+    protocol: TCP
+  selector:
+    app: radius-stack

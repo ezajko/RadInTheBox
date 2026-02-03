@@ -1,0 +1,97 @@
+# Web UI Deployment
+# Author: Ernedin Zajko <ezajko@root.ba>
+# License: GPL-2.0-or-later
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: radius-tester
+  namespace: radius
+  labels:
+    app: radius-tester
+    component: web-ui
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: radius-tester
+  template:
+    metadata:
+      labels:
+        app: radius-tester
+        component: web-ui
+    spec:
+      containers:
+      - name: radius-tester
+        image: localhost/radius-tester:latest
+        imagePullPolicy: Always
+        
+        ports:
+        - name: http
+          containerPort: 5000
+          protocol: TCP
+        
+        envFrom:
+        - configMapRef:
+            name: radius-config
+        
+        env:
+        - name: RADIUS_SERVER
+          value: "radius-stack.radius.svc.cluster.local"
+        - name: RADIUS_PORT
+          value: "1812"
+        - name: RADIUS_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: radius-secrets
+              key: RADIUS_SECRET
+        
+        volumeMounts:
+        - name: radius-certs
+          mountPath: /shared-certs
+          readOnly: true
+        
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        
+        livenessProbe:
+          httpGet:
+            path: /api/config
+            port: 5000
+          initialDelaySeconds: 15
+          periodSeconds: 10
+        
+        readinessProbe:
+          httpGet:
+            path: /api/config
+            port: 5000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+      
+      volumes:
+      - name: radius-certs
+        persistentVolumeClaim:
+          claimName: radius-certs
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: radius-tester
+  namespace: radius
+  labels:
+    app: radius-tester
+spec:
+  type: ClusterIP
+  ports:
+  - name: http
+    port: 5000
+    targetPort: 5000
+    protocol: TCP
+  selector:
+    app: radius-tester
